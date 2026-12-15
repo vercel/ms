@@ -78,6 +78,12 @@ describe('parse(string)', () => {
   it('should work with negative decimals starting with "."', () => {
     expect(parse('-.5h')).toBe(-1800000);
   });
+
+  it('should accept a string of exactly 100 characters', () => {
+    const str = `1${' '.repeat(98)}s`;
+    expect(str).toHaveLength(100);
+    expect(parse(str)).toBe(1000);
+  });
 });
 
 // long strings

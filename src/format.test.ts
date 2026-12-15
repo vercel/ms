@@ -119,6 +119,42 @@ describe('format(number, { long: true })', () => {
 
     expect(format(-234234234, { long: true })).toBe('-3 days');
   });
+
+  it('should switch to years at exactly one year', () => {
+    expect(format(365.25 * 24 * 60 * 60 * 1000, { long: true })).toBe('1 year');
+  });
+
+  it('should pluralize at exactly one and a half units', () => {
+    expect(format(1.5 * 1000, { long: true })).toBe('2 seconds');
+    expect(format(1.5 * 60 * 1000, { long: true })).toBe('2 minutes');
+    expect(format(1.5 * 60 * 60 * 1000, { long: true })).toBe('2 hours');
+    expect(format(1.5 * 24 * 60 * 60 * 1000, { long: true })).toBe('2 days');
+    expect(format(1.5 * 7 * 24 * 60 * 60 * 1000, { long: true })).toBe(
+      '2 weeks',
+    );
+    expect(format(1.5 * 30.4375 * 24 * 60 * 60 * 1000, { long: true })).toBe(
+      '2 months',
+    );
+    expect(format(1.5 * 365.25 * 24 * 60 * 60 * 1000, { long: true })).toBe(
+      '2 years',
+    );
+  });
+
+  it('should not pluralize just below one and a half units', () => {
+    expect(format(1.5 * 1000 - 1, { long: true })).toBe('1 second');
+    expect(format(1.5 * 60 * 1000 - 1, { long: true })).toBe('1 minute');
+    expect(format(1.5 * 60 * 60 * 1000 - 1, { long: true })).toBe('1 hour');
+    expect(format(1.5 * 24 * 60 * 60 * 1000 - 1, { long: true })).toBe('1 day');
+    expect(format(1.5 * 7 * 24 * 60 * 60 * 1000 - 1, { long: true })).toBe(
+      '1 week',
+    );
+    expect(
+      format(1.5 * 30.4375 * 24 * 60 * 60 * 1000 - 1, { long: true }),
+    ).toBe('1 month');
+    expect(format(1.5 * 365.25 * 24 * 60 * 60 * 1000 - 1, { long: true })).toBe(
+      '1 year',
+    );
+  });
 });
 
 // numbers
@@ -200,6 +236,11 @@ describe('format(number)', () => {
     expect(format(234234234)).toBe('3d');
 
     expect(format(-234234234)).toBe('-3d');
+  });
+
+  it('should switch to years at exactly one year', () => {
+    expect(format(365.25 * 24 * 60 * 60 * 1000)).toBe('1y');
+    expect(format(-1 * 365.25 * 24 * 60 * 60 * 1000)).toBe('-1y');
   });
 });
 
