@@ -89,6 +89,13 @@ describe('parseStrict(string)', () => {
   it('should work with negative decimals starting with "."', () => {
     expect(parseStrict('-.5h')).toBe(-1800000);
   });
+
+  it('should accept a string of exactly 100 characters', () => {
+    const str = `1${' '.repeat(98)}s`;
+    expect(str).toHaveLength(100);
+    // @ts-expect-error - A computed string isn't a `StringValue`.
+    expect(parseStrict(str)).toBe(1000);
+  });
 });
 
 // long strings
