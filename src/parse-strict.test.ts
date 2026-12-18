@@ -53,7 +53,9 @@ describe('parseStrict(string)', () => {
 
   it('should tolerate leading/trailing whitespace', () => {
     expect(parseStrict(' 1s')).toBe(1000);
+    // @ts-expect-error - StringValue excludes spaces after the unit.
     expect(parseStrict('1s ')).toBe(1000);
+    // @ts-expect-error - StringValue excludes newlines after the unit.
     expect(parseStrict('\t1h\n')).toBe(3600000);
   });
 
