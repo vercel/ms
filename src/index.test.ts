@@ -77,6 +77,12 @@ describe('ms(string)', () => {
   it('should work with negative decimals starting with "."', () => {
     expect(ms('-.5h')).toBe(-1800000);
   });
+    it('should handle negative decimals and extra whitespace', () => {
+    expect(ms('-1.5h')).toBe(-5400000);
+    expect(ms('10   seconds')).toBe(10000);
+    expect(ms('-0.5m')).toBe(-30000);
+  });
+  
 });
 
 // long strings
@@ -326,6 +332,11 @@ describe('ms(number)', () => {
     expect(ms(234234234)).toBe('3d');
 
     expect(ms(-234234234)).toBe('-3d');
+  });
+
+  it('should support negative string values and extra whitespace', ()=> {
+    expect(ms(-60000)).toBe('-1m');
+    expect(ms( -2000 )).toBe('-2s');
   });
 });
 
