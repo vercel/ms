@@ -54,6 +54,10 @@ describe('parse(string)', () => {
     expect(Number.isNaN(parse('foo'))).toBe(true);
   });
 
+  it('should return NaN for invalid max-length numeric input', () => {
+    expect(Number.isNaN(parse(`${'9'.repeat(99)}z`))).toBe(true);
+  });
+
   it('should be case-insensitive', () => {
     expect(parse('53 YeArS')).toBe(1672552800000);
     expect(parse('53 WeEkS')).toBe(32054400000);
@@ -155,6 +159,13 @@ describe('parse(invalid inputs)', () => {
     expect(() => {
       parse('▲'.repeat(101));
     }).toThrow();
+  });
+
+  it('should reject a long invalid numeric string without hanging', () => {
+    const input = `${'9'.repeat(40)}.${'9'.repeat(40)}x`;
+    const started = Date.now();
+    expect(Number.isNaN(parse(input))).toBe(true);
+    expect(Date.now() - started).toBeLessThan(50);
   });
 
   it('should throw an error, when parse(undefined)', () => {
