@@ -161,6 +161,13 @@ describe('parse(invalid inputs)', () => {
     }).toThrow();
   });
 
+  it('should reject a long invalid numeric string without hanging', () => {
+    const input = `${'9'.repeat(40)}.${'9'.repeat(40)}x`;
+    const started = Date.now();
+    expect(Number.isNaN(parse(input))).toBe(true);
+    expect(Date.now() - started).toBeLessThan(50);
+  });
+
   it('should throw an error, when parse(undefined)', () => {
     expect(() => {
       // @ts-expect-error - We expect this to throw.
