@@ -158,61 +158,54 @@ export function parseStrict(value: StringValue): number {
 }
 
 /**
+ * Units from largest to smallest, for formatting.
+ */
+const units: Array<[number, string, string]> = [
+  [y, 'y', 'year'],
+  [mo, 'mo', 'month'],
+  [w, 'w', 'week'],
+  [d, 'd', 'day'],
+  [h, 'h', 'hour'],
+  [m, 'm', 'minute'],
+  [s, 's', 'second'],
+];
+
+/**
+ * Pick the unit to format `ms` with. When rounding to the chosen unit
+ * would reach the next unit up (e.g. 59999ms rounding to "60s"), the
+ * next unit is used instead ("1m").
+ */
+function pickUnit(ms: number): [number, string, string] {
+  const msAbs = Math.abs(ms);
+  // Callers handle values below a second, so a unit is always found.
+  const i = units.findIndex(([size]) => msAbs >= size);
+  const [size] = units[i];
+  if (i > 0 && Math.abs(Math.round(ms / size)) * size >= units[i - 1][0]) {
+    return units[i - 1];
+  }
+  return units[i];
+}
+
+/**
  * Short format for `ms`.
  */
 function fmtShort(ms: number): StringValue {
-  const msAbs = Math.abs(ms);
-  if (msAbs >= y) {
-    return `${Math.round(ms / y)}y`;
+  if (Math.abs(ms) < s) {
+    return `${ms}ms`;
   }
-  if (msAbs >= mo) {
-    return `${Math.round(ms / mo)}mo`;
-  }
-  if (msAbs >= w) {
-    return `${Math.round(ms / w)}w`;
-  }
-  if (msAbs >= d) {
-    return `${Math.round(ms / d)}d`;
-  }
-  if (msAbs >= h) {
-    return `${Math.round(ms / h)}h`;
-  }
-  if (msAbs >= m) {
-    return `${Math.round(ms / m)}m`;
-  }
-  if (msAbs >= s) {
-    return `${Math.round(ms / s)}s`;
-  }
-  return `${ms}ms`;
+  const [unit, suffix] = pickUnit(ms);
+  return `${Math.round(ms / unit)}${suffix}` as StringValue;
 }
 
 /**
  * Long format for `ms`.
  */
 function fmtLong(ms: number): StringValue {
-  const msAbs = Math.abs(ms);
-  if (msAbs >= y) {
-    return plural(ms, msAbs, y, 'year');
+  if (Math.abs(ms) < s) {
+    return `${ms} ms`;
   }
-  if (msAbs >= mo) {
-    return plural(ms, msAbs, mo, 'month');
-  }
-  if (msAbs >= w) {
-    return plural(ms, msAbs, w, 'week');
-  }
-  if (msAbs >= d) {
-    return plural(ms, msAbs, d, 'day');
-  }
-  if (msAbs >= h) {
-    return plural(ms, msAbs, h, 'hour');
-  }
-  if (msAbs >= m) {
-    return plural(ms, msAbs, m, 'minute');
-  }
-  if (msAbs >= s) {
-    return plural(ms, msAbs, s, 'second');
-  }
-  return `${ms} ms`;
+  const [unit, , name] = pickUnit(ms);
+  return plural(ms, Math.abs(ms), unit, name);
 }
 
 /**

@@ -114,6 +114,14 @@ describe('format(number, { long: true })', () => {
     );
   });
 
+  it('should promote to the next unit when rounding reaches it', () => {
+    expect(format(59999, { long: true })).toBe('1 minute');
+    expect(format(3599999, { long: true })).toBe('1 hour');
+    expect(format(86399999, { long: true })).toBe('1 day');
+    expect(format(-59999, { long: true })).toBe('-1 minute');
+    expect(format(59499, { long: true })).toBe('59 seconds');
+  });
+
   it('should round', () => {
     expect(format(234234234, { long: true })).toBe('3 days');
 
@@ -194,6 +202,15 @@ describe('format(number)', () => {
     expect(format(-1 * 365.25 * 24 * 60 * 60 * 1000 - 1)).toBe('-1y');
     expect(format(-1 * 365.25 * 24 * 60 * 60 * 1200 - 1)).toBe('-1y');
     expect(format(-1 * 365.25 * 24 * 60 * 60 * 10000 - 1)).toBe('-10y');
+  });
+
+  it('should promote to the next unit when rounding reaches it', () => {
+    expect(format(59999)).toBe('1m');
+    expect(format(3599999)).toBe('1h');
+    expect(format(86399999)).toBe('1d');
+    expect(format(6.5 * 24 * 60 * 60 * 1000)).toBe('1w');
+    expect(format(-59999)).toBe('-1m');
+    expect(format(59499)).toBe('59s');
   });
 
   it('should round', () => {
