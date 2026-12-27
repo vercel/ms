@@ -177,17 +177,13 @@ const units: Array<[number, string, string]> = [
  */
 function pickUnit(ms: number): [number, string, string] {
   const msAbs = Math.abs(ms);
-  for (let i = 0; i < units.length; i++) {
-    const unit = units[i] as [number, string, string];
-    if (msAbs >= unit[0]) {
-      const next = units[i - 1];
-      if (next && Math.abs(Math.round(ms / unit[0])) * unit[0] >= next[0]) {
-        return next;
-      }
-      return unit;
-    }
+  // Callers handle values below a second, so a unit is always found.
+  const i = units.findIndex(([size]) => msAbs >= size);
+  const [size] = units[i];
+  if (i > 0 && Math.abs(Math.round(ms / size)) * size >= units[i - 1][0]) {
+    return units[i - 1];
   }
-  return units[units.length - 1] as [number, string, string];
+  return units[i];
 }
 
 /**
