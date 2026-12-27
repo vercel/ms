@@ -259,3 +259,34 @@ describe('format(invalid inputs)', () => {
     }).toThrow();
   });
 });
+
+describe('format avoids scientific notation', () => {
+  it('formats tiny millisecond values without scientific notation', () => {
+    expect(format(1e-7)).toBe('0.0000001ms');
+  });
+
+  it('formats huge values without scientific notation', () => {
+    expect(format(1e21)).toBe('31688087814y');
+    expect(format(1e21).includes('e')).toBe(false);
+  });
+
+  it('expands a positive exponent that String() would keep', () => {
+    // 1e36 years: Math.round(ms / y) stringifies with e+. The formatted
+    // result has no exponent. This does not claim a parse() round-trip.
+    // Expanded Number.MIN_VALUE / MAX_VALUE exceed parse()'s 100-character limit.
+    const formatted = format(1e36);
+    expect(formatted.endsWith('y')).toBe(true);
+    expect(/[eE]/.test(formatted)).toBe(false);
+  });
+
+  it('formats negative scientific values without an exponent', () => {
+    expect(format(-1e-7)).toBe('-0.0000001ms');
+    expect(format(-1e21)).toBe('-31688087814y');
+    expect(format(-1e36)).toBe('-31688087814028950000000000y');
+    expect(/[eE]/.test(format(-1e36))).toBe(false);
+  });
+
+  it('formats negative zero as zero', () => {
+    expect(format(-0)).toBe('0ms');
+  });
+});
