@@ -167,18 +167,19 @@ export function parseStrict(value: StringValue): number {
  * than 100 characters still has no exponent, but parse() rejects it.
  * toLocaleString() is avoided: it is hundreds of times slower and locale-sensitive.
  */
-function numberToDecimalString(n: number): string {
+function numberToDecimalString(n: number): `${number}` {
   if (Object.is(n, -0)) {
     return '0';
   }
   const plain = String(n);
   if (!/[eE]/.test(plain)) {
-    return plain;
+    return plain as `${number}`;
   }
-  const match = /^(-?)(\d+(?:\.\d+)?)[eE]([+-]?\d+)$/.exec(plain);
-  if (!match) {
-    return plain;
-  }
+  // String() scientific form always has one digit before the dot, so the
+  // point never lands inside the digits. A failed match cannot happen for
+  // a finite number that still contains an exponent.
+  // biome-ignore lint/style/noNonNullAssertion: pattern matches every finite exponent
+  const match = /^(-?)(\d+(?:\.\d+)?)[eE]([+-]?\d+)$/.exec(plain)!;
   const sign = match[1];
   const digits = match[2].replace('.', '');
   const exponent = Number(match[3]);
@@ -186,12 +187,9 @@ function numberToDecimalString(n: number): string {
   const fractionDigits = dot === -1 ? 0 : match[2].length - dot - 1;
   const point = digits.length - fractionDigits + exponent;
   if (point <= 0) {
-    return `${sign}0.${'0'.repeat(-point)}${digits}`;
+    return `${sign}0.${'0'.repeat(-point)}${digits}` as `${number}`;
   }
-  if (point >= digits.length) {
-    return `${sign}${digits}${'0'.repeat(point - digits.length)}`;
-  }
-  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+  return `${sign}${digits}${'0'.repeat(point - digits.length)}` as `${number}`;
 }
 
 /**

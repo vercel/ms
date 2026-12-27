@@ -278,4 +278,15 @@ describe('format avoids scientific notation', () => {
     expect(formatted.endsWith('y')).toBe(true);
     expect(/[eE]/.test(formatted)).toBe(false);
   });
+
+  it('formats negative scientific values without an exponent', () => {
+    expect(format(-1e-7)).toBe('-0.0000001ms');
+    expect(format(-1e21)).toBe('-31688087814y');
+    expect(format(-1e36)).toBe('-31688087814028950000000000y');
+    expect(/[eE]/.test(format(-1e36))).toBe(false);
+  });
+
+  it('formats negative zero as zero', () => {
+    expect(format(-0)).toBe('0ms');
+  });
 });
