@@ -6,6 +6,12 @@ const w = d * 7;
 const y = d * 365.25;
 const mo = y / 12;
 
+// Longest supported unit is "milliseconds" (12 characters).
+const MAX_UNIT_LENGTH = 12;
+// 15 significant digits and 10^15 are both exact in IEEE-754 double, so
+// dividing the accumulated integer by 10^fracDigits matches parseFloat().
+const MAX_EXACT_DIGITS = 15;
+
 type Years = 'years' | 'year' | 'yrs' | 'yr' | 'y';
 type Months = 'months' | 'month' | 'mo';
 type Weeks = 'weeks' | 'week' | 'w';
@@ -53,8 +59,12 @@ export function ms(
 ): number | string {
   if (typeof value === 'string') {
     return parse(value);
-  } else if (typeof value === 'number') {
-    return format(value, options);
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new Error('Value provided to ms.format() must be of type number.');
+    }
+    return options?.long ? fmtLong(value) : fmtShort(value);
   }
   throw new Error(
     `Value provided to ms() must be a string or number. value=${JSON.stringify(value)}`,
@@ -74,28 +84,70 @@ export function parse(str: string): number {
       `Value provided to ms.parse() must be a string with length between 1 and 99. value=${JSON.stringify(str)}`,
     );
   }
-  const match =
-    /^(?<value>-?\d*\.?\d+) *(?<unit>milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|months?|mo|years?|yrs?|y)?$/i.exec(
-      str,
-    );
 
-  if (!match?.groups) {
+  const len = str.length;
+  let i = 0;
+  let negative = false;
+  if (str.charCodeAt(0) === 45) {
+    negative = true;
+    i = 1;
+  }
+
+  let value = 0;
+  let digits = 0;
+  while (i < len) {
+    const code = str.charCodeAt(i);
+    if (code < 48 || code > 57) {
+      break;
+    }
+    value = value * 10 + (code - 48);
+    digits++;
+    i++;
+  }
+
+  let fracDigits = 0;
+  if (i < len && str.charCodeAt(i) === 46) {
+    i++;
+    while (i < len) {
+      const code = str.charCodeAt(i);
+      if (code < 48 || code > 57) {
+        break;
+      }
+      value = value * 10 + (code - 48);
+      fracDigits++;
+      i++;
+    }
+    if (fracDigits === 0) {
+      return NaN;
+    }
+  } else if (digits === 0) {
     return NaN;
   }
 
-  // Named capture groups need to be manually typed today.
-  // https://github.com/microsoft/TypeScript/issues/32098
-  const { value, unit = 'ms' } = match.groups as {
-    value: string;
-    unit: string | undefined;
-  };
+  let n: number;
+  if (digits + fracDigits <= MAX_EXACT_DIGITS) {
+    n = fracDigits === 0 ? value : value / 10 ** fracDigits;
+    if (negative) {
+      n = -n;
+    }
+  } else {
+    n = parseFloat(str.slice(0, i));
+  }
 
-  const n = parseFloat(value);
+  while (i < len && str.charCodeAt(i) === 32) {
+    i++;
+  }
 
-  const matchUnit = unit.toLowerCase() as Lowercase<Unit>;
+  const unitLen = len - i;
+  if (unitLen === 0) {
+    return n;
+  }
+  if (unitLen > MAX_UNIT_LENGTH) {
+    return NaN;
+  }
 
-  /* istanbul ignore next - istanbul doesn't understand, but thankfully the TypeScript the exhaustiveness check in the default case keeps us type safe here */
-  switch (matchUnit) {
+  const unit = str.slice(i).toLowerCase();
+  switch (unit) {
     case 'years':
     case 'year':
     case 'yrs':
@@ -139,10 +191,7 @@ export function parse(str: string): number {
     case 'ms':
       return n;
     default:
-      matchUnit satisfies never;
-      throw new Error(
-        `Unknown unit "${matchUnit}" provided to ms.parse(). value=${JSON.stringify(str)}`,
-      );
+      return NaN;
   }
 }
 
@@ -162,28 +211,28 @@ export function parseStrict(value: StringValue): number {
  */
 function fmtShort(ms: number): StringValue {
   const msAbs = Math.abs(ms);
-  if (msAbs >= y) {
-    return `${Math.round(ms / y)}y`;
-  }
-  if (msAbs >= mo) {
-    return `${Math.round(ms / mo)}mo`;
-  }
-  if (msAbs >= w) {
-    return `${Math.round(ms / w)}w`;
-  }
-  if (msAbs >= d) {
-    return `${Math.round(ms / d)}d`;
-  }
-  if (msAbs >= h) {
-    return `${Math.round(ms / h)}h`;
-  }
-  if (msAbs >= m) {
+  if (msAbs < d) {
+    if (msAbs < m) {
+      if (msAbs >= s) {
+        return `${Math.round(ms / s)}s`;
+      }
+      return `${ms}ms`;
+    }
+    if (msAbs >= h) {
+      return `${Math.round(ms / h)}h`;
+    }
     return `${Math.round(ms / m)}m`;
   }
-  if (msAbs >= s) {
-    return `${Math.round(ms / s)}s`;
+  if (msAbs < w) {
+    return `${Math.round(ms / d)}d`;
   }
-  return `${ms}ms`;
+  if (msAbs < mo) {
+    return `${Math.round(ms / w)}w`;
+  }
+  if (msAbs < y) {
+    return `${Math.round(ms / mo)}mo`;
+  }
+  return `${Math.round(ms / y)}y`;
 }
 
 /**
@@ -191,28 +240,28 @@ function fmtShort(ms: number): StringValue {
  */
 function fmtLong(ms: number): StringValue {
   const msAbs = Math.abs(ms);
-  if (msAbs >= y) {
-    return plural(ms, msAbs, y, 'year');
+  if (msAbs < d) {
+    if (msAbs < m) {
+      if (msAbs >= s) {
+        return plural(ms, msAbs, s, ' second', ' seconds');
+      }
+      return `${ms} ms`;
+    }
+    if (msAbs >= h) {
+      return plural(ms, msAbs, h, ' hour', ' hours');
+    }
+    return plural(ms, msAbs, m, ' minute', ' minutes');
   }
-  if (msAbs >= mo) {
-    return plural(ms, msAbs, mo, 'month');
+  if (msAbs < w) {
+    return plural(ms, msAbs, d, ' day', ' days');
   }
-  if (msAbs >= w) {
-    return plural(ms, msAbs, w, 'week');
+  if (msAbs < mo) {
+    return plural(ms, msAbs, w, ' week', ' weeks');
   }
-  if (msAbs >= d) {
-    return plural(ms, msAbs, d, 'day');
+  if (msAbs < y) {
+    return plural(ms, msAbs, mo, ' month', ' months');
   }
-  if (msAbs >= h) {
-    return plural(ms, msAbs, h, 'hour');
-  }
-  if (msAbs >= m) {
-    return plural(ms, msAbs, m, 'minute');
-  }
-  if (msAbs >= s) {
-    return plural(ms, msAbs, s, 'second');
-  }
-  return `${ms} ms`;
+  return plural(ms, msAbs, y, ' year', ' years');
 }
 
 /**
@@ -237,8 +286,8 @@ function plural(
   ms: number,
   msAbs: number,
   n: number,
-  name: string,
+  singular: string,
+  pluralName: string,
 ): StringValue {
-  const isPlural = msAbs >= n * 1.5;
-  return `${Math.round(ms / n)} ${name}${isPlural ? 's' : ''}` as StringValue;
+  return `${Math.round(ms / n)}${msAbs >= n * 1.5 ? pluralName : singular}` as StringValue;
 }
