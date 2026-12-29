@@ -119,6 +119,17 @@ describe('format(number, { long: true })', () => {
 
     expect(format(-234234234, { long: true })).toBe('-3 days');
   });
+
+  it('should pluralize at the 1.5x boundary', () => {
+    expect(format(0, { long: true })).toBe('0 ms');
+    expect(format(1499, { long: true })).toBe('1 second');
+    expect(format(1500, { long: true })).toBe('2 seconds');
+    expect(format(-1499, { long: true })).toBe('-1 second');
+    expect(format(-1500, { long: true })).toBe('-1 seconds');
+    expect(format(-1501, { long: true })).toBe('-2 seconds');
+    expect(format(89999, { long: true })).toBe('1 minute');
+    expect(format(90000, { long: true })).toBe('2 minutes');
+  });
 });
 
 // numbers
@@ -200,6 +211,15 @@ describe('format(number)', () => {
     expect(format(234234234)).toBe('3d');
 
     expect(format(-234234234)).toBe('-3d');
+  });
+
+  it('should handle boundary values and explicit long: false', () => {
+    expect(format(0)).toBe('0ms');
+    expect(format(999)).toBe('999ms');
+    expect(format(59999)).toBe('60s');
+    expect(format(60000, { long: false })).toBe('1m');
+    expect(format(3599999)).toBe('60m');
+    expect(format(86399999)).toBe('24h');
   });
 });
 
